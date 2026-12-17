@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>系統驗證 - 存取請求</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background-color: #0e0f14;
+      color: #e6e8f0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    /* 擋門驗證畫面 */
+    #gate-screen {
+      width: 100%;
+      max-width: 420px;
+      background: #171923;
+      border: 1px solid #2d3245;
+      border-radius: 12px;
+      padding: 36px 28px;
+      text-align: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    #gate-screen h1 {
+      font-size: 1.4rem;
+      margin-bottom: 10px;
+      letter-spacing: 0.08em;
+    }
+
+    #gate-screen p {
+      font-size: 0.92rem;
+      color: #9aa3b8;
+      margin-bottom: 24px;
+      line-height: 1.6;
+    }
+
+    #name-input {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 1rem;
+      color: #ffffff;
+      background: #0e0f14;
+      border: 1px solid #3a4158;
+      border-radius: 8px;
+      outline: none;
+      margin-bottom: 12px;
+      transition: border-color 0.2s;
+    }
+
+    #name-input:focus {
+      border-color: #6c8cff;
+    }
+
+    #error-msg {
+      color: #ff6b6b;
+      font-size: 0.85rem;
+      min-height: 1.2em;
+      margin-bottom: 12px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px;
+      font-size: 1rem;
+      font-weight: bold;
+      color: #ffffff;
+      background: #4e6ef2;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn:hover {
+      background: #3d5be0;
+    }
+
+    /* 驗證通過後的主畫面（預設隱藏） */
+    #main-content {
+      display: none;
+      width: 100%;
+      max-width: 680px;
+      background: #171923;
+      border: 1px solid #2d3245;
+      border-radius: 12px;
+      padding: 40px 32px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .status-tag {
+      display: inline-block;
+      font-size: 0.78rem;
+      color: #6ee7b7;
+      background: rgba(110, 231, 183, 0.12);
+      border: 1px solid rgba(110, 231, 183, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+
+    #main-content h2 {
+      font-size: 1.6rem;
+      margin-bottom: 16px;
+    }
+
+    .player-name {
+      color: #8ab4ff;
+      font-weight: bold;
+    }
+
+    .dialogue-box {
+      background: #0e0f14;
+      border-left: 3px solid #4e6ef2;
+      padding: 18px 20px;
+      border-radius: 6px;
+      line-height: 1.8;
+      color: #d6dbea;
+      margin: 20px 0 28px;
+    }
+
+    .btn-secondary {
+      width: auto;
+      padding: 8px 16px;
+      font-size: 0.88rem;
+      background: transparent;
+      border: 1px solid #3a4158;
+      color: #9aa3b8;
+    }
+
+    .btn-secondary:hover {
+      background: #232736;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. 入口驗證畫面 -->
+  <section id="gate-screen">
+    <h1>身分確認</h1>
+    <p>請輸入你在遊戲中的名稱，以解鎖存取權限。</p>
+    <input
+      type="text"
+      id="name-input"
+      placeholder="輸入你的名稱..."
+      maxlength="20"
+      autocomplete="off"
+    />
+    <div id="error-msg"></div>
+    <button class="btn" id="enter-btn">進入</button>
+  </section>
+
+  <!-- 2. 進入後的網站主內容 -->
+  <main id="main-content">
+    <div class="status-tag">● 連線已建立</div>
+    <h2>歡迎回來，<span class="player-name" data-bind="name"></span>。</h2>
+
+    <div class="dialogue-box">
+      <p>系統已記錄你的識別名稱：<span class="player-name" data-bind="name"></span>。</p>
+      <p>這裡可以放你的遊戲劇情延伸、角色檔案、彩蛋紀錄或任何想讓玩家看到的內容。</p>
+    </div>
+
+    <button class="btn btn-secondary" id="logout-btn">清除名稱並重新輸入</button>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "game_player_name";
+
+    const gateScreen = document.getElementById("gate-screen");
+    const mainContent = document.getElementById("main-content");
+    const nameInput = document.getElementById("name-input");
+    const errorMsg = document.getElementById("error-msg");
+    const enterBtn = document.getElementById("enter-btn");
+    const logoutBtn = document.getElementById("logout-btn");
+
+    // 顯示主畫面並把名字填到所有標記 data-bind="name" 的地方
+    function enterSite(name) {
+      const nameTargets = document.querySelectorAll('[data-bind="name"]');
+      nameTargets.forEach((el) => {
+        el.textContent = name;
+      });
+
+      document.title = `已連線 - ${name}`;
+      gateScreen.style.display = "none";
+      mainContent.style.display = "block";
+    }
+
+    // 處理輸入驗證
+    function handleSubmit() {
+      const rawName = nameInput.value.trim();
+
+      if (!rawName) {
+        errorMsg.textContent = "請先輸入名稱才能進入。";
+        nameInput.focus();
+        return;
+      }
+
+      errorMsg.textContent = "";
+      localStorage.setItem(STORAGE_KEY, rawName);
+      enterSite(rawName);
+    }
+
+    // 清除紀錄並退回入口
+    function handleLogout() {
+      localStorage.removeItem(STORAGE_KEY);
+      nameInput.value = "";
+      document.title = "系統驗證 - 存取請求";
+      mainContent.style.display = "none";
+      gateScreen.style.display = "block";
+      nameInput.focus();
+    }
+
+    // 綁定按鈕與 Enter 鍵
+    enterBtn.addEventListener("click", handleSubmit);
+    logoutBtn.addEventListener("click", handleLogout);
+    nameInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        handleSubmit();
+      }
+    });
+
+    // 初始化：先檢查網址參數 (?name=xxx)，沒有再看瀏覽器記住的名字
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramName = urlParams.get("name")?.trim();
+    const savedName = localStorage.getItem(STORAGE_KEY);
+
+    if (paramName) {
+      localStorage.setItem(STORAGE_KEY, paramName);
+      enterSite(paramName);
+    } else if (savedName) {
+      enterSite(savedName);
+    }
+  </script>
+</body>
+</html>
