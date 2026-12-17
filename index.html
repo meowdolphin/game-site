@@ -594,29 +594,37 @@
   </section>
 
   <script>
-    // =================================================================
-    // ★ 你只需要改這裡就好：
-    //   1. CURRENT_DATE：玩家「現在」傳新訊息時顯示的日期（約過了一、兩個禮拜）
-    //   2. CONTACTS[0].messages：Bait 過去的聊天紀錄
-    //      - date：日期分隔（例如 "1月9日"）
-    //      - time：訊息旁邊的時間（例如 "18:22"）
-    //      - sender："other" 是 Bait，"me" 是玩家
-    //      - {name} 會自動替換成玩家登入時輸入的名字
-    //   3. avatar：暫時留空 ""，之後有圖再改成 "images/bait.png"
-    //   4. replies 留空 []，Bait 就不會自動回覆
-    // =================================================================
-    // 依「往回推幾天」自動產生日期文字（例如 12月13日）
-function getRelativeDate(daysAgo = 0) {
-  const d = new Date();
-  d.setDate(d.getDate() - daysAgo);
-  return `${d.getMonth() + 1}月${d.getDate()}日`;
+    const FIRST_VISIT_KEY = "chat_first_visit_ts";
+
+// 取得（或首次記錄）玩家第一次進入網站的日期
+function getFirstVisitDate() {
+  const saved = localStorage.getItem(FIRST_VISIT_KEY);
+  if (saved) {
+    return new Date(Number(saved));
+  }
+  const now = new Date();
+  localStorage.setItem(FIRST_VISIT_KEY, String(now.getTime()));
+  return now;
 }
 
-// 玩家現在傳新訊息時顯示今天的日期
-const CURRENT_DATE = getRelativeDate(0);
+const FIRST_VISIT_DATE = getFirstVisitDate();
 
-// 兩個禮拜前（14天前）的日期
-const PAST_DATE = getRelativeDate(14);
+function formatDate(dateObj) {
+  return `${dateObj.getMonth() + 1}月${dateObj.getDate()}日`;
+}
+
+// 依「第一次進入那天」往回推幾天（之後重整都不會變）
+function getPastDateFromFirstVisit(daysAgo = 14) {
+  const d = new Date(FIRST_VISIT_DATE);
+  d.setDate(d.getDate() - daysAgo);
+  return formatDate(d);
+}
+
+// 玩家現在傳新訊息時，顯示當下的真實日期
+const CURRENT_DATE = formatDate(new Date());
+
+// 固定在「第一次進入那天」往前 14 天
+const PAST_DATE = getPastDateFromFirstVisit(14);
 
 const CONTACTS = [
   {
