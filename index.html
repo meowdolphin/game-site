@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>系統驗證 - 存取請求</title>
+  <title>聊天室</title>
   <style>
     * {
       box-sizing: border-box;
@@ -11,237 +11,707 @@
       padding: 0;
     }
 
+    :root {
+      --bg-page: #f5f6f8;
+      --bg-panel: #ffffff;
+      --border: #d8dce3;
+      --text-main: #22262e;
+      --text-muted: #7a8291;
+      --accent: #3b4252;
+      --bubble-other: #eef0f4;
+      --bubble-me: #2f3542;
+      --text-me: #ffffff;
+    }
+
     body {
       font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
-      background-color: #0e0f14;
-      color: #e6e8f0;
-      min-height: 100vh;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ==================== 1. 登入畫面 ==================== */
+    #login-screen {
+      height: 100vh;
       display: flex;
       justify-content: center;
       align-items: center;
       padding: 20px;
     }
 
-    /* 擋門驗證畫面 */
-    #gate-screen {
+    .login-box {
       width: 100%;
-      max-width: 420px;
-      background: #171923;
-      border: 1px solid #2d3245;
-      border-radius: 12px;
-      padding: 36px 28px;
-      text-align: center;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      max-width: 440px;
+      background: var(--bg-panel);
+      border: 1.5px solid var(--text-main);
+      border-radius: 10px;
+      padding: 40px 32px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
     }
 
-    #gate-screen h1 {
-      font-size: 1.4rem;
-      margin-bottom: 10px;
+    .login-box h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-bottom: 24px;
       letter-spacing: 0.08em;
     }
 
-    #gate-screen p {
-      font-size: 0.92rem;
-      color: #9aa3b8;
-      margin-bottom: 24px;
-      line-height: 1.6;
+    .login-input-wrap {
+      display: flex;
+      gap: 10px;
     }
 
     #name-input {
-      width: 100%;
+      flex: 1;
       padding: 12px 14px;
       font-size: 1rem;
-      color: #ffffff;
-      background: #0e0f14;
-      border: 1px solid #3a4158;
-      border-radius: 8px;
+      border: 1.5px solid var(--text-main);
+      border-radius: 6px;
       outline: none;
-      margin-bottom: 12px;
-      transition: border-color 0.2s;
     }
 
     #name-input:focus {
-      border-color: #6c8cff;
+      border-color: #4f6ef7;
     }
 
-    #error-msg {
-      color: #ff6b6b;
+    #login-btn {
+      padding: 0 20px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    #login-btn:hover {
+      opacity: 0.9;
+    }
+
+    #login-error {
+      margin-top: 10px;
+      color: #d94848;
       font-size: 0.85rem;
       min-height: 1.2em;
-      margin-bottom: 12px;
     }
 
-    .btn {
+    /* ==================== 2. 主畫面容器 ==================== */
+    #app-screen {
+      display: none;
+      height: 100vh;
+      width: 100vw;
+      background: var(--bg-panel);
+    }
+
+    .app-layout {
+      display: flex;
+      height: 100%;
       width: 100%;
-      padding: 12px;
-      font-size: 1rem;
-      font-weight: bold;
-      color: #ffffff;
-      background: #4e6ef2;
+    }
+
+    /* 左側欄 */
+    .sidebar {
+      width: 300px;
+      min-width: 240px;
+      border-right: 1.5px solid var(--text-main);
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-panel);
+    }
+
+    .user-profile {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 18px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1.5px solid var(--text-main);
+      background: #e9ecf1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-weight: 700;
+      color: var(--text-main);
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .user-name-wrap {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .user-name {
+      font-size: 1.1rem;
+      font-weight: 700;
+      border-bottom: 1.5px solid var(--text-main);
+      padding-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .logout-link {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background: none;
       border: none;
+      cursor: pointer;
+      padding: 4px 0 0;
+    }
+
+    .logout-link:hover {
+      color: var(--text-main);
+      text-decoration: underline;
+    }
+
+    /* 搜尋欄 */
+    .search-box {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .search-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 1.5px solid var(--text-main);
+      border-radius: 6px;
+      padding: 6px 10px;
+      background: #fff;
+    }
+
+    .search-input-wrap input {
+      border: none;
+      outline: none;
+      width: 100%;
+      font-size: 0.92rem;
+    }
+
+    /* 聯絡人清單 */
+    .contact-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .contact-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border: 1.5px solid var(--text-main);
       border-radius: 8px;
       cursor: pointer;
-      transition: background 0.2s;
+      transition: background 0.15s;
     }
 
-    .btn:hover {
-      background: #3d5be0;
+    .contact-item:hover {
+      background: #f2f4f8;
     }
 
-    /* 驗證通過後的主畫面（預設隱藏） */
-    #main-content {
-      display: none;
-      width: 100%;
-      max-width: 680px;
-      background: #171923;
-      border: 1px solid #2d3245;
-      border-radius: 12px;
-      padding: 40px 32px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    .contact-item.active {
+      background: #e6eaf2;
     }
 
-    .status-tag {
-      display: inline-block;
-      font-size: 0.78rem;
-      color: #6ee7b7;
-      background: rgba(110, 231, 183, 0.12);
-      border: 1px solid rgba(110, 231, 183, 0.3);
-      padding: 4px 10px;
-      border-radius: 999px;
-      margin-bottom: 18px;
+    .contact-info {
+      min-width: 0;
+      flex: 1;
     }
 
-    #main-content h2 {
+    .contact-name {
+      font-weight: 700;
+      font-size: 0.98rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .contact-preview {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    /* ==================== 3. 右側區域 ==================== */
+    .chat-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+      min-width: 0;
+    }
+
+    /* 未選擇聯絡人時的畫面 */
+    #empty-state {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
       font-size: 1.6rem;
-      margin-bottom: 16px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+      padding: 20px;
+      text-align: center;
     }
 
-    .player-name {
-      color: #8ab4ff;
-      font-weight: bold;
+    /* 已選擇聯絡人時的聊天視窗 */
+    #chat-view {
+      display: none;
+      flex-direction: column;
+      height: 100%;
     }
 
-    .dialogue-box {
-      background: #0e0f14;
-      border-left: 3px solid #4e6ef2;
-      padding: 18px 20px;
-      border-radius: 6px;
-      line-height: 1.8;
-      color: #d6dbea;
-      margin: 20px 0 28px;
+    .chat-header {
+      padding: 18px 24px;
+      border-bottom: 1.5px solid var(--text-main);
+      font-size: 1.25rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 12px;
     }
 
-    .btn-secondary {
-      width: auto;
-      padding: 8px 16px;
-      font-size: 0.88rem;
-      background: transparent;
-      border: 1px solid #3a4158;
-      color: #9aa3b8;
+    .messages-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
     }
 
-    .btn-secondary:hover {
-      background: #232736;
-      color: #ffffff;
+    .msg-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      max-width: 78%;
+    }
+
+    .msg-row.other {
+      align-self: flex-start;
+    }
+
+    .msg-row.me {
+      align-self: flex-end;
+      flex-direction: row-reverse;
+    }
+
+    .msg-row .avatar {
+      width: 38px;
+      height: 38px;
+    }
+
+    .bubble {
+      position: relative;
+      padding: 12px 16px;
+      border-radius: 16px;
+      line-height: 1.55;
+      font-size: 0.96rem;
+      border: 1.5px solid var(--text-main);
+      word-break: break-word;
+    }
+
+    .msg-row.other .bubble {
+      background: var(--bubble-other);
+      color: var(--text-main);
+    }
+
+    .msg-row.me .bubble {
+      background: var(--bubble-me);
+      color: var(--text-me);
+    }
+
+    /* 泡泡小尾巴 */
+    .msg-row.other .bubble::before {
+      content: "";
+      position: absolute;
+      left: -8px;
+      top: 12px;
+      border-top: 6px solid transparent;
+      border-bottom: 6px solid transparent;
+      border-right: 8px solid var(--text-main);
+    }
+
+    .msg-row.me .bubble::before {
+      content: "";
+      position: absolute;
+      right: -8px;
+      top: 12px;
+      border-top: 6px solid transparent;
+      border-bottom: 6px solid transparent;
+      border-left: 8px solid var(--text-main);
+    }
+
+    /* 底部輸入訊息區 */
+    .chat-input-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 18px;
+      border-top: 1.5px solid var(--text-main);
+      background: #fff;
+    }
+
+    #msg-input {
+      flex: 1;
+      padding: 12px 14px;
+      font-size: 0.98rem;
+      border: 1.5px solid var(--text-main);
+      border-radius: 8px;
+      outline: none;
+    }
+
+    #msg-input:focus {
+      border-color: #4f6ef7;
+    }
+
+    #send-btn {
+      width: 44px;
+      height: 44px;
+      border: 1.5px solid var(--text-main);
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transition: background 0.15s;
+    }
+
+    #send-btn:hover {
+      background: #eef0f4;
     }
   </style>
 </head>
 <body>
 
-  <!-- 1. 入口驗證畫面 -->
-  <section id="gate-screen">
-    <h1>身分確認</h1>
-    <p>請輸入你在遊戲中的名稱，以解鎖存取權限。</p>
-    <input
-      type="text"
-      id="name-input"
-      placeholder="輸入你的名稱..."
-      maxlength="20"
-      autocomplete="off"
-    />
-    <div id="error-msg"></div>
-    <button class="btn" id="enter-btn">進入</button>
+  <!-- 1. 登入頁 -->
+  <section id="login-screen">
+    <div class="login-box">
+      <h1>登入</h1>
+      <div class="login-input-wrap">
+        <input
+          type="text"
+          id="name-input"
+          placeholder="該怎麼稱呼你？"
+          maxlength="20"
+          autocomplete="off"
+        />
+        <button id="login-btn">進入</button>
+      </div>
+      <div id="login-error"></div>
+    </div>
   </section>
 
-  <!-- 2. 進入後的網站主內容 -->
-  <main id="main-content">
-    <div class="status-tag">● 連線已建立</div>
-    <h2>歡迎回來，<span class="player-name" data-bind="name"></span>。</h2>
+  <!-- 2. 主畫面 -->
+  <section id="app-screen">
+    <div class="app-layout">
+      <!-- 左側欄 -->
+      <aside class="sidebar">
+        <div class="user-profile">
+          <div class="avatar" id="my-avatar">
+            <!-- 預設人形圖示，可換成 <img src="images/me.png"> -->
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="8" r="4"></circle>
+              <path d="M5 20c0-3.87 3.13-7 7-7s7 3.13 7 7"></path>
+            </svg>
+          </div>
+          <div class="user-name-wrap">
+            <div class="user-name" id="display-user-name">名稱</div>
+            <button class="logout-link" id="logout-btn">登出 / 換名字</button>
+          </div>
+        </div>
 
-    <div class="dialogue-box">
-      <p>系統已記錄你的識別名稱：<span class="player-name" data-bind="name"></span>。</p>
-      <p>這裡可以放你的遊戲劇情延伸、角色檔案、彩蛋紀錄或任何想讓玩家看到的內容。</p>
+        <div class="search-box">
+          <div class="search-input-wrap">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="20" y1="20" x2="16.5" y2="16.5"></line>
+            </svg>
+            <input type="text" id="search-input" placeholder="搜尋" />
+          </div>
+        </div>
+
+        <div class="contact-list" id="contact-list"></div>
+      </aside>
+
+      <!-- 右側聊天區 -->
+      <main class="chat-area">
+        <div id="empty-state">快開始聊天吧！</div>
+
+        <div id="chat-view">
+          <header class="chat-header">
+            <span id="chat-contact-name">聯絡人名稱</span>
+          </header>
+
+          <div class="messages-container" id="messages-container"></div>
+
+          <div class="chat-input-bar">
+            <input
+              type="text"
+              id="msg-input"
+              placeholder="輸入訊息"
+              autocomplete="off"
+            />
+            <button id="send-btn" title="送出">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </main>
     </div>
-
-    <button class="btn btn-secondary" id="logout-btn">清除名稱並重新輸入</button>
-  </main>
+  </section>
 
   <script>
-    const STORAGE_KEY = "game_player_name";
+    // =================================================================
+    // ★ 你只需要改這裡的「聯絡人與對話資料」就好！
+    //   {name} 會自動替換成玩家登入時輸入的名字。
+    //   avatar 若有圖片可填 "images/xxx.png"，留空 "" 則會顯示名字第一個字。
+    // =================================================================
+    const CONTACTS = [
+      {
+        id: "contact_1",
+        name: "角色 A",
+        avatar: "",
+        messages: [
+          { sender: "other", text: "嗨，{name}。沒想到你真的找到這裡了。" }
+        ],
+        replies: [
+          "嗯，我知道你的問題很多。",
+          "……你現在看到的東西，別跟別人說喔。",
+          "{name}，你覺得這段對話是真的嗎？"
+        ]
+      },
+      {
+        id: "contact_2",
+        name: "角色 B",
+        avatar: "",
+        messages: [
+          { sender: "other", text: "{name}！你剛剛在遊戲裡看到提示了對吧？" }
+        ],
+        replies: [
+          "哈哈，我就知道你會點進來！",
+          "順帶一提，記得常回頭檢查資料夾。"
+        ]
+      }
+    ];
 
-    const gateScreen = document.getElementById("gate-screen");
-    const mainContent = document.getElementById("main-content");
+    const STORAGE_KEY = "chat_player_name";
+    let playerName = "";
+    let activeContactId = null;
+    // 記錄每個聯絡人的對話狀態（包含玩家新送出的訊息）
+    const chatHistory = {};
+    const replyIndex = {};
+
+    CONTACTS.forEach((c) => {
+      chatHistory[c.id] = c.messages.map((m) => ({ ...m }));
+      replyIndex[c.id] = 0;
+    });
+
+    // DOM 元素
+    const loginScreen = document.getElementById("login-screen");
+    const appScreen = document.getElementById("app-screen");
     const nameInput = document.getElementById("name-input");
-    const errorMsg = document.getElementById("error-msg");
-    const enterBtn = document.getElementById("enter-btn");
+    const loginBtn = document.getElementById("login-btn");
+    const loginError = document.getElementById("login-error");
+    const displayUserName = document.getElementById("display-user-name");
     const logoutBtn = document.getElementById("logout-btn");
+    const searchInput = document.getElementById("search-input");
+    const contactListEl = document.getElementById("contact-list");
+    const emptyStateEl = document.getElementById("empty-state");
+    const chatViewEl = document.getElementById("chat-view");
+    const chatContactNameEl = document.getElementById("chat-contact-name");
+    const messagesContainer = document.getElementById("messages-container");
+    const msgInput = document.getElementById("msg-input");
+    const sendBtn = document.getElementById("send-btn");
 
-    // 顯示主畫面並把名字填到所有標記 data-bind="name" 的地方
-    function enterSite(name) {
-      const nameTargets = document.querySelectorAll('[data-bind="name"]');
-      nameTargets.forEach((el) => {
-        el.textContent = name;
-      });
-
-      document.title = `已連線 - ${name}`;
-      gateScreen.style.display = "none";
-      mainContent.style.display = "block";
+    function formatText(text) {
+      return text.replaceAll("{name}", playerName);
     }
 
-    // 處理輸入驗證
-    function handleSubmit() {
-      const rawName = nameInput.value.trim();
+    function createAvatarHTML(contact) {
+      if (contact && contact.avatar) {
+        return `<img src="${contact.avatar}" alt="${contact.name}" />`;
+      }
+      return contact ? contact.name.charAt(0) : (playerName.charAt(0) || "我");
+    }
 
-      if (!rawName) {
-        errorMsg.textContent = "請先輸入名稱才能進入。";
+    // 渲染左側聯絡人清單
+    function renderContacts(filterKeyword = "") {
+      const kw = filterKeyword.trim().toLowerCase();
+      contactListEl.innerHTML = "";
+
+      CONTACTS.filter((c) => c.name.toLowerCase().includes(kw)).forEach((c) => {
+        const msgs = chatHistory[c.id] || [];
+        const lastMsg = msgs.length ? formatText(msgs[msgs.length - 1].text) : "";
+
+        const item = document.createElement("div");
+        item.className = "contact-item" + (c.id === activeContactId ? " active" : "");
+        item.innerHTML = `
+          <div class="avatar">${createAvatarHTML(c)}</div>
+          <div class="contact-info">
+            <div class="contact-name">${c.name}</div>
+            <div class="contact-preview">${lastMsg}</div>
+          </div>
+        `;
+        item.addEventListener("click", () => openChat(c.id));
+        contactListEl.appendChild(item);
+      });
+    }
+
+    // 打開特定聯絡人的聊天室
+    function openChat(contactId) {
+      activeContactId = contactId;
+      const contact = CONTACTS.find((c) => c.id === contactId);
+      if (!contact) return;
+
+      emptyStateEl.style.display = "none";
+      chatViewEl.style.display = "flex";
+      chatContactNameEl.textContent = contact.name;
+
+      renderContacts(searchInput.value);
+      renderMessages();
+      msgInput.focus();
+    }
+
+    // 渲染聊天泡泡
+    function renderMessages() {
+      const contact = CONTACTS.find((c) => c.id === activeContactId);
+      if (!contact) return;
+
+      const msgs = chatHistory[contact.id] || [];
+      messagesContainer.innerHTML = "";
+
+      msgs.forEach((m) => {
+        const row = document.createElement("div");
+        row.className = `msg-row ${m.sender}`;
+
+        const avatarDiv = document.createElement("div");
+        avatarDiv.className = "avatar";
+        avatarDiv.innerHTML = m.sender === "other"
+          ? createAvatarHTML(contact)
+          : (playerName.charAt(0) || "我");
+
+        const bubbleDiv = document.createElement("div");
+        bubbleDiv.className = "bubble";
+        bubbleDiv.textContent = formatText(m.text);
+
+        row.appendChild(avatarDiv);
+        row.appendChild(bubbleDiv);
+        messagesContainer.appendChild(row);
+      });
+
+      // 自動捲到最底
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    }
+
+    // 送出訊息 + 觸發自動回覆
+    function sendMessage() {
+      const text = msgInput.value.trim();
+      if (!text || !activeContactId) return;
+
+      const contact = CONTACTS.find((c) => c.id === activeContactId);
+      chatHistory[contact.id].push({ sender: "me", text });
+      msgInput.value = "";
+
+      renderMessages();
+      renderContacts(searchInput.value);
+
+      // 角色自動回覆（照 replies 順序輪流回）
+      if (contact.replies && contact.replies.length > 0) {
+        const idx = replyIndex[contact.id] % contact.replies.length;
+        const replyText = contact.replies[idx];
+        replyIndex[contact.id] += 1;
+
+        setTimeout(() => {
+          chatHistory[contact.id].push({ sender: "other", text: replyText });
+          if (activeContactId === contact.id) {
+            renderMessages();
+          }
+          renderContacts(searchInput.value);
+        }, 600);
+      }
+    }
+
+    // 進入主畫面
+    function enterApp(name) {
+      playerName = name;
+      displayUserName.textContent = playerName;
+      loginScreen.style.display = "none";
+      appScreen.style.display = "block";
+      renderContacts();
+    }
+
+    // 登入驗證
+    function handleLogin() {
+      const val = nameInput.value.trim();
+      if (!val) {
+        loginError.textContent = "請先輸入稱呼才能進入。";
         nameInput.focus();
         return;
       }
-
-      errorMsg.textContent = "";
-      localStorage.setItem(STORAGE_KEY, rawName);
-      enterSite(rawName);
+      loginError.textContent = "";
+      localStorage.setItem(STORAGE_KEY, val);
+      enterApp(val);
     }
 
-    // 清除紀錄並退回入口
+    // 登出
     function handleLogout() {
       localStorage.removeItem(STORAGE_KEY);
+      activeContactId = null;
+      chatViewEl.style.display = "none";
+      emptyStateEl.style.display = "flex";
       nameInput.value = "";
-      document.title = "系統驗證 - 存取請求";
-      mainContent.style.display = "none";
-      gateScreen.style.display = "block";
+      appScreen.style.display = "none";
+      loginScreen.style.display = "flex";
       nameInput.focus();
     }
 
-    // 綁定按鈕與 Enter 鍵
-    enterBtn.addEventListener("click", handleSubmit);
-    logoutBtn.addEventListener("click", handleLogout);
+    // 綁定事件
+    loginBtn.addEventListener("click", handleLogin);
     nameInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        handleSubmit();
-      }
+      if (e.key === "Enter") handleLogin();
+    });
+    logoutBtn.addEventListener("click", handleLogout);
+    searchInput.addEventListener("input", () => renderContacts(searchInput.value));
+    sendBtn.addEventListener("click", sendMessage);
+    msgInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendMessage();
     });
 
-    // 初始化：先檢查網址參數 (?name=xxx)，沒有再看瀏覽器記住的名字
-    const urlParams = new URLSearchParams(window.location.search);
-    const paramName = urlParams.get("name")?.trim();
+    // 檢查是否已經記住名字（或網址帶 ?name=xxx）
+    const urlName = new URLSearchParams(window.location.search).get("name")?.trim();
     const savedName = localStorage.getItem(STORAGE_KEY);
-
-    if (paramName) {
-      localStorage.setItem(STORAGE_KEY, paramName);
-      enterSite(paramName);
+    if (urlName) {
+      localStorage.setItem(STORAGE_KEY, urlName);
+      enterApp(urlName);
     } else if (savedName) {
-      enterSite(savedName);
+      enterApp(savedName);
     }
   </script>
 </body>
