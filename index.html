@@ -354,11 +354,25 @@
       gap: 18px;
     }
 
+    /* 日期分隔標籤（例如 1月9日） */
+    .date-divider {
+      align-self: center;
+      background: rgba(37, 39, 64, 0.72);
+      color: #dce3f7;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      padding: 4px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(110, 139, 255, 0.35);
+      margin: 4px 0;
+    }
+
     .msg-row {
       display: flex;
       align-items: flex-start;
-      gap: 14px;
-      max-width: 78%;
+      gap: 12px;
+      max-width: 82%;
     }
 
     .msg-row.other {
@@ -377,6 +391,16 @@
       color: var(--bubble-text);
     }
 
+    .msg-content {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .msg-row.me .msg-content {
+      flex-direction: row-reverse;
+    }
+
     .bubble {
       position: relative;
       padding: 12px 18px;
@@ -387,6 +411,15 @@
       color: var(--bubble-text);
       border: 1.8px solid var(--bubble-border);
       word-break: break-word;
+    }
+
+    /* 訊息旁邊的時間（例如 18:22） */
+    .msg-time {
+      font-size: 0.74rem;
+      color: #e4e9f7;
+      opacity: 0.85;
+      white-space: nowrap;
+      padding-bottom: 3px;
     }
 
     /* 泡泡小尾巴（帶亮藍描邊） */
@@ -536,7 +569,7 @@
 
         <div id="chat-view">
           <header class="chat-header">
-            <span id="chat-contact-name">聯絡人名稱</span>
+            <span id="chat-contact-name">Bait</span>
           </header>
 
           <div class="messages-container" id="messages-container"></div>
@@ -562,35 +595,29 @@
 
   <script>
     // =================================================================
-    // ★ 你只需要改這裡的「聯絡人與對話資料」就好！
-    //   {name} 會自動替換成玩家登入時輸入的名字。
-    //   avatar 若有圖片可填 "images/xxx.png"，留空 "" 則會顯示名字第一個字。
+    // ★ 你只需要改這裡就好：
+    //   1. CURRENT_DATE：玩家「現在」傳新訊息時顯示的日期（約過了一、兩個禮拜）
+    //   2. CONTACTS[0].messages：Bait 過去的聊天紀錄
+    //      - date：日期分隔（例如 "1月9日"）
+    //      - time：訊息旁邊的時間（例如 "18:22"）
+    //      - sender："other" 是 Bait，"me" 是玩家
+    //      - {name} 會自動替換成玩家登入時輸入的名字
+    //   3. avatar：暫時留空 ""，之後有圖再改成 "images/bait.png"
+    //   4. replies 留空 []，Bait 就不會自動回覆
     // =================================================================
+    const CURRENT_DATE = "1月22日";
+
     const CONTACTS = [
       {
-        id: "contact_1",
-        name: "角色 A",
+        id: "bait",
+        name: "Bait",
         avatar: "",
         messages: [
-          { sender: "other", text: "嗨，{name}。沒想到你真的找到這裡了。" }
+          { sender: "other", date: "1月9日", time: "18:22", text: "嗨，{name}。你有空的時候再回我就好。" },
+          { sender: "me",    date: "1月9日", time: "18:25", text: "怎麼了？" },
+          { sender: "other", date: "1月9日", time: "18:27", text: "沒什麼，只是覺得這裡應該還能連得上。" }
         ],
-        replies: [
-          "嗯，我知道你的問題很多。",
-          "……你現在看到的東西，別跟別人說喔。",
-          "{name}，你覺得這段對話是真的嗎？"
-        ]
-      },
-      {
-        id: "contact_2",
-        name: "角色 B",
-        avatar: "",
-        messages: [
-          { sender: "other", text: "{name}！你剛剛在遊戲裡看到提示了對吧？" }
-        ],
-        replies: [
-          "哈哈，我就知道你會點進來！",
-          "順帶一提，記得常回頭檢查資料夾。"
-        ]
+        replies: []
       }
     ];
 
@@ -598,11 +625,9 @@
     let playerName = "";
     let activeContactId = null;
     const chatHistory = {};
-    const replyIndex = {};
 
     CONTACTS.forEach((c) => {
       chatHistory[c.id] = c.messages.map((m) => ({ ...m }));
-      replyIndex[c.id] = 0;
     });
 
     const loginScreen = document.getElementById("login-screen");
@@ -623,6 +648,13 @@
 
     function formatText(text) {
       return text.replaceAll("{name}", playerName);
+    }
+
+    function getCurrentTime() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      return `${hh}:${mm}`;
     }
 
     function createAvatarHTML(contact) {
@@ -675,7 +707,18 @@
       const msgs = chatHistory[contact.id] || [];
       messagesContainer.innerHTML = "";
 
+      let lastDate = null;
+
       msgs.forEach((m) => {
+        // 日期不同時，自動插入置中日期分隔標籤
+        if (m.date && m.date !== lastDate) {
+          const divider = document.createElement("div");
+          divider.className = "date-divider";
+          divider.textContent = m.date;
+          messagesContainer.appendChild(divider);
+          lastDate = m.date;
+        }
+
         const row = document.createElement("div");
         row.className = `msg-row ${m.sender}`;
 
@@ -685,12 +728,24 @@
           ? createAvatarHTML(contact)
           : (playerName.charAt(0) || "我");
 
+        const contentWrap = document.createElement("div");
+        contentWrap.className = "msg-content";
+
         const bubbleDiv = document.createElement("div");
         bubbleDiv.className = "bubble";
         bubbleDiv.textContent = formatText(m.text);
 
+        contentWrap.appendChild(bubbleDiv);
+
+        if (m.time) {
+          const timeEl = document.createElement("span");
+          timeEl.className = "msg-time";
+          timeEl.textContent = m.time;
+          contentWrap.appendChild(timeEl);
+        }
+
         row.appendChild(avatarDiv);
-        row.appendChild(bubbleDiv);
+        row.appendChild(contentWrap);
         messagesContainer.appendChild(row);
       });
 
@@ -702,25 +757,17 @@
       if (!text || !activeContactId) return;
 
       const contact = CONTACTS.find((c) => c.id === activeContactId);
-      chatHistory[contact.id].push({ sender: "me", text });
+      chatHistory[contact.id].push({
+        sender: "me",
+        date: CURRENT_DATE,
+        time: getCurrentTime(),
+        text
+      });
       msgInput.value = "";
 
       renderMessages();
       renderContacts(searchInput.value);
-
-      if (contact.replies && contact.replies.length > 0) {
-        const idx = replyIndex[contact.id] % contact.replies.length;
-        const replyText = contact.replies[idx];
-        replyIndex[contact.id] += 1;
-
-        setTimeout(() => {
-          chatHistory[contact.id].push({ sender: "other", text: replyText });
-          if (activeContactId === contact.id) {
-            renderMessages();
-          }
-          renderContacts(searchInput.value);
-        }, 600);
-      }
+      // 目前不觸發自動回覆（Bait 已讀不回 / 無回應）
     }
 
     function enterApp(name) {
