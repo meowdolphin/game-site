@@ -605,21 +605,32 @@
     //   3. avatar：暫時留空 ""，之後有圖再改成 "images/bait.png"
     //   4. replies 留空 []，Bait 就不會自動回覆
     // =================================================================
-    const CURRENT_DATE = "1月22日";
+    // 依「往回推幾天」自動產生日期文字（例如 12月13日）
+function getRelativeDate(daysAgo = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  return `${d.getMonth() + 1}月${d.getDate()}日`;
+}
 
-    const CONTACTS = [
-      {
-        id: "bait",
-        name: "Bait",
-        avatar: "",
-        messages: [
-          { sender: "other", date: "1月9日", time: "18:22", text: "嗨，{name}。你有空的時候再回我就好。" },
-          { sender: "me",    date: "1月9日", time: "18:25", text: "怎麼了？" },
-          { sender: "other", date: "1月9日", time: "18:27", text: "沒什麼，只是覺得這裡應該還能連得上。" }
-        ],
-        replies: []
-      }
-    ];
+// 玩家現在傳新訊息時顯示今天的日期
+const CURRENT_DATE = getRelativeDate(0);
+
+// 兩個禮拜前（14天前）的日期
+const PAST_DATE = getRelativeDate(14);
+
+const CONTACTS = [
+  {
+    id: "bait",
+    name: "Bait",
+    avatar: "",
+    messages: [
+      { sender: "other", date: PAST_DATE, time: "18:22", text: "嗨，{name}。你有空的時候再回我就好。" },
+      { sender: "me",    date: PAST_DATE, time: "18:25", text: "怎麼了？" },
+      { sender: "other", date: PAST_DATE, time: "18:27", text: "沒什麼，只是覺得這裡應該還能連得上。" }
+    ],
+    replies: []
+  }
+];
 
     const STORAGE_KEY = "chat_player_name";
     let playerName = "";
