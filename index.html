@@ -873,9 +873,18 @@
       messagesContainer.scrollTop = messagesContainer.scrollHeight;
     }
 
+    // ==================== 強制打字演出設定 ====================
+    const FORCED_TEXT = "不好意思，遊戲好像有點問題，是機器的原因嗎?";
+    let forcedIndex = 0;      // 目前打到第幾個字
+    let forcedDone = false;   // 是否已經演出完畢（送出後恢復自由輸入）
+
     function sendMessage() {
       const text = msgInput.value.trim();
       if (!text || !activeContactId) return;
+
+      // 如果強制打字還沒打完，就不給送出
+      if (!forcedDone && forcedIndex < FORCED_TEXT.length) return;
+      forcedDone = true;
 
       const contact = CONTACTS.find((c) => c.id === activeContactId);
       chatHistory[contact.id].push({
@@ -921,6 +930,32 @@
       nameInput.focus();
     }
 
+    // 攔截玩家在輸入框的每一次輸入
+    msgInput.addEventListener("input", () => {
+      if (forcedDone || !activeContactId) return;
+
+      if (forcedIndex < FORCED_TEXT.length) {
+        forcedIndex += 1;
+        msgInput.value = FORCED_TEXT.slice(0, forcedIndex);
+      } else {
+        msgInput.value = FORCED_TEXT;
+      }
+    });
+
+    // 擋掉 Backspace 避免刪字，並處理 Enter 送出
+    msgInput.addEventListener("keydown", (e) => {
+      if (!forcedDone && e.key === "Backspace") {
+        e.preventDefault();
+      }
+      if (e.key === "Enter") {
+        if (!forcedDone && forcedIndex < FORCED_TEXT.length) {
+          e.preventDefault();
+          return;
+        }
+        sendMessage();
+      }
+    });
+
     loginBtn.addEventListener("click", handleLogin);
     nameInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") handleLogin();
@@ -928,9 +963,6 @@
     logoutBtn.addEventListener("click", handleLogout);
     searchInput.addEventListener("input", () => renderContacts(searchInput.value));
     sendBtn.addEventListener("click", sendMessage);
-    msgInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") sendMessage();
-    });
 
     const urlName = new URLSearchParams(window.location.search).get("name")?.trim();
     const savedName = localStorage.getItem(STORAGE_KEY);
